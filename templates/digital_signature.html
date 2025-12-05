@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}Digital Signatures{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>✍️ Digital Signatures</h2>
+    <p>Create and verify digital signatures using RSA. Digital signatures provide authentication and integrity verification.</p>
+</div>
+
+<div class="card">
+    <h3>Generate RSA Key Pair</h3>
+    <div class="input-group">
+        <label>Key Size (bits)</label>
+        <select id="keySizeInput">
+            <option value="1024">1024 bits</option>
+            <option value="2048" selected>2048 bits (Recommended)</option>
+            <option value="4096">4096 bits</option>
+        </select>
+    </div>
+    
+    <button class="btn" onclick="generateKeys()">Generate Keys</button>
+    
+    <div id="keysOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Sign Message</h3>
+    <div class="input-group">
+        <label>Message</label>
+        <textarea id="messageInput" placeholder="Enter message to sign" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Private Key (PEM format)</label>
+        <textarea id="privateKeyInput" placeholder="Paste private key here" rows="6"></textarea>
+    </div>
+    
+    <button class="btn" onclick="signMessage()">Sign Message</button>
+    
+    <div id="signOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Verify Signature</h3>
+    <div class="input-group">
+        <label>Message</label>
+        <textarea id="verifyMessageInput" placeholder="Enter original message" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Signature (Base64)</label>
+        <textarea id="signatureInput" placeholder="Paste signature here" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Public Key (PEM format)</label>
+        <textarea id="publicKeyInput" placeholder="Paste public key here" rows="6"></textarea>
+    </div>
+    
+    <button class="btn" onclick="verifySignature()">Verify Signature</button>
+    
+    <div id="verifyOutput"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function generateKeys() {
+    const keySize = document.getElementById('keySizeInput').value;
+    
+    showAlert('Generating keys... This may take a moment.', 'success');
+    
+    const result = await makeRequest('/api/rsa/generate-keys', 'POST', {
+        key_size: parseInt(keySize)
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Public Key:</strong><br>
+            <textarea readonly style="width: 100%; min-height: 100px; font-family: monospace; font-size: 0.9rem;">${result.public_key}</textarea>
+            <button class="btn" onclick="copyToClipboard('${result.public_key.replace(/'/g, "\\'").replace(/\n/g, '\\n')}')">Copy Public Key</button>
+            <br><br>
+            <strong>Private Key:</strong><br>
+            <textarea readonly style="width: 100%; min-height: 150px; font-family: monospace; font-size: 0.9rem;">${result.private_key}</textarea>
+            <button class="btn" onclick="copyToClipboard('${result.private_key.replace(/'/g, "\\'").replace(/\n/g, '\\n')}')">Copy Private Key</button>
+            <br><br>
+            <div class="alert alert-error">
+                <strong>⚠️ Warning:</strong> Keep your private key secure! Never share it.
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('keysOutput').innerHTML = output;
+    
+    // Auto-fill the keys in the forms
+    document.getElementById('publicKeyInput').value = result.public_key;
+    document.getElementById('privateKeyInput').value = result.private_key;
+}
+
+async function signMessage() {
+    const message = document.getElementById('messageInput').value;
+    const privateKey = document.getElementById('privateKeyInput').value;
+    
+    if (!message) {
+        showAlert('Please enter a message to sign', 'error');
+        return;
+    }
+    if (!privateKey) {
+        showAlert('Please enter a private key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/signature/sign', 'POST', {
+        message: message,
+        private_key: privateKey
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    if (result.signature && result.signature.startsWith('Signing failed')) {
+        showAlert(result.signature, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Digital Signature (Base64):</strong><br>
+            <textarea readonly style="width: 100%; min-height: 100px; font-family: monospace; font-size: 0.9rem;">${result.signature}</textarea>
+            <br>
+            <button class="btn" onclick="copyToClipboard('${result.signature.replace(/'/g, "\\'")}')">Copy Signature</button>
+            <br><br>
+            <div class="alert alert-success">
+                This signature can be shared along with the message to verify authenticity.
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('signOutput').innerHTML = output;
+    
+    // Auto-fill in verify form
+    document.getElementById('verifyMessageInput').value = message;
+    document.getElementById('signatureInput').value = result.signature;
+}
+
+async function verifySignature() {
+    const message = document.getElementById('verifyMessageInput').value;
+    const signature = document.getElementById('signatureInput').value;
+    const publicKey = document.getElementById('publicKeyInput').value;
+    
+    if (!message) {
+        showAlert('Please enter the original message', 'error');
+        return;
+    }
+    if (!signature) {
+        showAlert('Please enter a signature', 'error');
+        return;
+    }
+    if (!publicKey) {
+        showAlert('Please enter a public key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/signature/verify', 'POST', {
+        message: message,
+        signature: signature,
+        public_key: publicKey
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <div class="alert ${result.verified ? 'alert-success' : 'alert-error'}">
+                <strong>${result.verified ? '✓ Signature Verified! The message is authentic and has not been tampered with.' : '✗ Signature Verification Failed! The message may have been altered or the signature is invalid.'}</strong>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('verifyOutput').innerHTML = output;
+}
+</script>
+{% endblock %}
+

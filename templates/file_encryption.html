@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}File Encryption{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>📁 File Encryption</h2>
+    <p>Encrypt and decrypt files using AES encryption. Upload files and download encrypted/decrypted versions.</p>
+</div>
+
+<div class="card">
+    <h3>Encrypt File</h3>
+    <form id="encryptForm" enctype="multipart/form-data">
+        <div class="input-group">
+            <label>Select File</label>
+            <input type="file" id="encryptFileInput" name="file" accept=".txt,.pdf,.jpg,.png,.docx">
+        </div>
+        
+        <div class="input-group">
+            <label>Encryption Key (16+ characters recommended)</label>
+            <input type="text" id="encryptKeyInput" name="key" placeholder="Enter encryption key">
+        </div>
+        
+        <div class="input-group">
+            <label>Mode</label>
+            <select id="encryptModeInput" name="mode">
+                <option value="CBC">CBC (Recommended)</option>
+                <option value="ECB">ECB</option>
+                <option value="CTR">CTR</option>
+            </select>
+        </div>
+        
+        <button type="button" class="btn" onclick="encryptFile()">Encrypt File</button>
+    </form>
+    
+    <div id="encryptOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Decrypt File</h3>
+    <form id="decryptForm" enctype="multipart/form-data">
+        <div class="input-group">
+            <label>Select Encrypted File</label>
+            <input type="file" id="decryptFileInput" name="file" accept=".txt">
+        </div>
+        
+        <div class="input-group">
+            <label>Decryption Key</label>
+            <input type="text" id="decryptKeyInput" name="key" placeholder="Enter decryption key">
+        </div>
+        
+        <div class="input-group">
+            <label>Mode</label>
+            <select id="decryptModeInput" name="mode">
+                <option value="CBC">CBC</option>
+                <option value="ECB">ECB</option>
+                <option value="CTR">CTR</option>
+            </select>
+        </div>
+        
+        <button type="button" class="btn" onclick="decryptFile()">Decrypt File</button>
+    </form>
+    
+    <div id="decryptOutput"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function encryptFile() {
+    const fileInput = document.getElementById('encryptFileInput');
+    const key = document.getElementById('encryptKeyInput').value;
+    const mode = document.getElementById('encryptModeInput').value;
+    
+    if (!fileInput.files || fileInput.files.length === 0) {
+        showAlert('Please select a file', 'error');
+        return;
+    }
+    
+    if (!key) {
+        showAlert('Please enter an encryption key', 'error');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append('key', key);
+    formData.append('mode', mode);
+    
+    try {
+        showAlert('Encrypting file...', 'success');
+        
+        const response = await fetch('/api/file/encrypt', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.error) {
+            showAlert(result.error, 'error');
+            return;
+        }
+        
+        const output = `
+            <div class="output">
+                <div class="alert alert-success">
+                    <strong>✓ File Encrypted Successfully!</strong>
+                </div>
+                <p><strong>Encrypted File:</strong> ${result.filename}</p>
+                <a href="${result.download_url}" class="btn" download>Download Encrypted File</a>
+            </div>
+        `;
+        
+        document.getElementById('encryptOutput').innerHTML = output;
+    } catch (error) {
+        showAlert('Error encrypting file: ' + error.message, 'error');
+    }
+}
+
+async function decryptFile() {
+    const fileInput = document.getElementById('decryptFileInput');
+    const key = document.getElementById('decryptKeyInput').value;
+    const mode = document.getElementById('decryptModeInput').value;
+    
+    if (!fileInput.files || fileInput.files.length === 0) {
+        showAlert('Please select a file', 'error');
+        return;
+    }
+    
+    if (!key) {
+        showAlert('Please enter a decryption key', 'error');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append('key', key);
+    formData.append('mode', mode);
+    
+    try {
+        showAlert('Decrypting file...', 'success');
+        
+        const response = await fetch('/api/file/decrypt', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.error) {
+            showAlert(result.error, 'error');
+            return;
+        }
+        
+        const output = `
+            <div class="output">
+                <div class="alert alert-success">
+                    <strong>✓ File Decrypted Successfully!</strong>
+                </div>
+                <p><strong>Decrypted File:</strong> ${result.filename}</p>
+                <p><strong>Preview:</strong> ${result.preview || 'N/A'}</p>
+                <a href="${result.download_url}" class="btn" download>Download Decrypted File</a>
+            </div>
+        `;
+        
+        document.getElementById('decryptOutput').innerHTML = output;
+    } catch (error) {
+        showAlert('Error decrypting file: ' + error.message, 'error');
+    }
+}
+</script>
+{% endblock %}
+

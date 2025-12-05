@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Vigenère Cipher{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🔤 Vigenère Cipher</h2>
+    <p>Polyalphabetic substitution cipher that uses a keyword to shift letters. More secure than Caesar cipher.</p>
+</div>
+
+<div class="card">
+    <h3>Encrypt</h3>
+    <div class="input-group">
+        <label>Plaintext</label>
+        <textarea id="plaintextInput" placeholder="Enter text to encrypt" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Key (Keyword)</label>
+        <input type="text" id="keyInput" placeholder="Enter encryption key">
+    </div>
+    
+    <button class="btn" onclick="vigenereEncrypt()">Encrypt</button>
+    
+    <div id="encryptOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Decrypt</h3>
+    <div class="input-group">
+        <label>Ciphertext</label>
+        <textarea id="ciphertextInput" placeholder="Enter text to decrypt" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Key (Keyword)</label>
+        <input type="text" id="keyInputDecrypt" placeholder="Enter decryption key">
+    </div>
+    
+    <button class="btn" onclick="vigenereDecrypt()">Decrypt</button>
+    
+    <div id="decryptOutput"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function vigenereEncrypt() {
+    const text = document.getElementById('plaintextInput').value;
+    const key = document.getElementById('keyInput').value;
+    
+    if (!text) {
+        showAlert('Please enter text to encrypt', 'error');
+        return;
+    }
+    if (!key) {
+        showAlert('Please enter a key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/vigenere/encrypt', 'POST', {
+        text: text,
+        key: key
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Ciphertext:</strong><br>
+            ${result.ciphertext}
+            <br><br>
+            <button class="btn" onclick="copyToClipboard('${result.ciphertext.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+    `;
+    
+    document.getElementById('encryptOutput').innerHTML = output;
+}
+
+async function vigenereDecrypt() {
+    const text = document.getElementById('ciphertextInput').value;
+    const key = document.getElementById('keyInputDecrypt').value;
+    
+    if (!text) {
+        showAlert('Please enter text to decrypt', 'error');
+        return;
+    }
+    if (!key) {
+        showAlert('Please enter a key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/vigenere/decrypt', 'POST', {
+        text: text,
+        key: key
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Plaintext:</strong><br>
+            ${result.plaintext}
+            <br><br>
+            <button class="btn" onclick="copyToClipboard('${result.plaintext.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+    `;
+    
+    document.getElementById('decryptOutput').innerHTML = output;
+}
+</script>
+{% endblock %}
+

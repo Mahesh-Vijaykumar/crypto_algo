@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}AES Encryption{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🔒 AES (Advanced Encryption Standard)</h2>
+    <p>Modern symmetric encryption algorithm. Supports multiple modes: CBC, ECB, and CTR.</p>
+</div>
+
+<div class="card">
+    <h3>Encrypt</h3>
+    <div class="input-group">
+        <label>Plaintext</label>
+        <textarea id="plaintextInput" placeholder="Enter text to encrypt" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Key (16+ characters recommended)</label>
+        <input type="text" id="keyInput" placeholder="Enter encryption key">
+    </div>
+    
+    <div class="input-group">
+        <label>Mode</label>
+        <select id="modeInput">
+            <option value="CBC">CBC (Recommended)</option>
+            <option value="ECB">ECB</option>
+            <option value="CTR">CTR</option>
+        </select>
+    </div>
+    
+    <button class="btn" onclick="aesEncrypt()">Encrypt</button>
+    
+    <div id="encryptOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Decrypt</h3>
+    <div class="input-group">
+        <label>Ciphertext (Base64)</label>
+        <textarea id="ciphertextInput" placeholder="Enter encrypted text" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Key</label>
+        <input type="text" id="keyInputDecrypt" placeholder="Enter decryption key">
+    </div>
+    
+    <div class="input-group">
+        <label>Mode</label>
+        <select id="modeInputDecrypt">
+            <option value="CBC">CBC</option>
+            <option value="ECB">ECB</option>
+            <option value="CTR">CTR</option>
+        </select>
+    </div>
+    
+    <button class="btn" onclick="aesDecrypt()">Decrypt</button>
+    
+    <div id="decryptOutput"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function aesEncrypt() {
+    const text = document.getElementById('plaintextInput').value;
+    const key = document.getElementById('keyInput').value;
+    const mode = document.getElementById('modeInput').value;
+    
+    if (!text) {
+        showAlert('Please enter text to encrypt', 'error');
+        return;
+    }
+    if (!key) {
+        showAlert('Please enter a key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/aes/encrypt', 'POST', {
+        text: text,
+        key: key,
+        mode: mode
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Ciphertext (Base64):</strong><br>
+            ${result.ciphertext}
+            <br><br>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Key Length</div>
+                    <div class="metric-value">${result.key_length} chars</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Mode</div>
+                    <div class="metric-value">${result.mode}</div>
+                </div>
+            </div>
+            <br>
+            <button class="btn" onclick="copyToClipboard('${result.ciphertext.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+    `;
+    
+    document.getElementById('encryptOutput').innerHTML = output;
+}
+
+async function aesDecrypt() {
+    const text = document.getElementById('ciphertextInput').value;
+    const key = document.getElementById('keyInputDecrypt').value;
+    const mode = document.getElementById('modeInputDecrypt').value;
+    
+    if (!text) {
+        showAlert('Please enter ciphertext to decrypt', 'error');
+        return;
+    }
+    if (!key) {
+        showAlert('Please enter a key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/aes/decrypt', 'POST', {
+        text: text,
+        key: key,
+        mode: mode
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Plaintext:</strong><br>
+            ${result.plaintext}
+            <br><br>
+            <button class="btn" onclick="copyToClipboard('${result.plaintext.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+    `;
+    
+    document.getElementById('decryptOutput').innerHTML = output;
+}
+</script>
+{% endblock %}
+

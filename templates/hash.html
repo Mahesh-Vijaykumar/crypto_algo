@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Hash Functions{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🔏 Hash Functions</h2>
+    <p>Generate cryptographic hashes using MD5, SHA-256, SHA-512, and HMAC algorithms.</p>
+</div>
+
+<div class="card">
+    <h3>MD5 Hash</h3>
+    <div class="alert alert-error">
+        <strong>⚠️ Warning:</strong> MD5 is cryptographically broken and should not be used for security purposes. Shown for educational purposes only.
+    </div>
+    <div class="input-group">
+        <label>Text</label>
+        <textarea id="md5Input" placeholder="Enter text to hash" rows="4"></textarea>
+    </div>
+    
+    <button class="btn" onclick="hashMD5()">Generate MD5 Hash</button>
+    
+    <div id="md5Output"></div>
+</div>
+
+<div class="card">
+    <h3>SHA-256 Hash</h3>
+    <div class="input-group">
+        <label>Text</label>
+        <textarea id="sha256Input" placeholder="Enter text to hash" rows="4"></textarea>
+    </div>
+    
+    <button class="btn" onclick="hashSHA256()">Generate SHA-256 Hash</button>
+    
+    <div id="sha256Output"></div>
+</div>
+
+<div class="card">
+    <h3>SHA-512 Hash</h3>
+    <div class="input-group">
+        <label>Text</label>
+        <textarea id="sha512Input" placeholder="Enter text to hash" rows="4"></textarea>
+    </div>
+    
+    <button class="btn" onclick="hashSHA512()">Generate SHA-512 Hash</button>
+    
+    <div id="sha512Output"></div>
+</div>
+
+<div class="card">
+    <h3>HMAC-SHA256</h3>
+    <div class="input-group">
+        <label>Text</label>
+        <textarea id="hmacTextInput" placeholder="Enter text to hash" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Secret Key</label>
+        <input type="text" id="hmacSecretInput" placeholder="Enter secret key">
+    </div>
+    
+    <button class="btn" onclick="hashHMAC()">Generate HMAC</button>
+    
+    <div id="hmacOutput"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function hashMD5() {
+    const text = document.getElementById('md5Input').value;
+    
+    if (!text) {
+        showAlert('Please enter text to hash', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/hash/md5', 'POST', {
+        text: text
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>MD5 Hash:</strong><br>
+            ${result.hash}
+            <br><br>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Hash Length</div>
+                    <div class="metric-value">${result.hash.length} chars</div>
+                </div>
+            </div>
+            <br>
+            <button class="btn" onclick="copyToClipboard('${result.hash}')">Copy Hash</button>
+        </div>
+    `;
+    
+    document.getElementById('md5Output').innerHTML = output;
+}
+
+async function hashSHA256() {
+    const text = document.getElementById('sha256Input').value;
+    
+    if (!text) {
+        showAlert('Please enter text to hash', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/hash/sha256', 'POST', {
+        text: text
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>SHA-256 Hash:</strong><br>
+            ${result.hash}
+            <br><br>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Hash Length</div>
+                    <div class="metric-value">${result.hash.length} chars</div>
+                </div>
+            </div>
+            <br>
+            <button class="btn" onclick="copyToClipboard('${result.hash}')">Copy Hash</button>
+        </div>
+    `;
+    
+    document.getElementById('sha256Output').innerHTML = output;
+}
+
+async function hashSHA512() {
+    const text = document.getElementById('sha512Input').value;
+    
+    if (!text) {
+        showAlert('Please enter text to hash', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/hash/sha512', 'POST', {
+        text: text
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>SHA-512 Hash:</strong><br>
+            ${result.hash}
+            <br><br>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Hash Length</div>
+                    <div class="metric-value">${result.hash.length} chars</div>
+                </div>
+            </div>
+            <br>
+            <button class="btn" onclick="copyToClipboard('${result.hash}')">Copy Hash</button>
+        </div>
+    `;
+    
+    document.getElementById('sha512Output').innerHTML = output;
+}
+
+async function hashHMAC() {
+    const text = document.getElementById('hmacTextInput').value;
+    const secret = document.getElementById('hmacSecretInput').value;
+    
+    if (!text) {
+        showAlert('Please enter text to hash', 'error');
+        return;
+    }
+    if (!secret) {
+        showAlert('Please enter a secret key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/hash/hmac', 'POST', {
+        text: text,
+        secret: secret
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>HMAC-SHA256:</strong><br>
+            ${result.hmac}
+            <br><br>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Hash Length</div>
+                    <div class="metric-value">${result.hmac.length} chars</div>
+                </div>
+            </div>
+            <br>
+            <button class="btn" onclick="copyToClipboard('${result.hmac}')">Copy HMAC</button>
+        </div>
+    `;
+    
+    document.getElementById('hmacOutput').innerHTML = output;
+}
+</script>
+{% endblock %}
+

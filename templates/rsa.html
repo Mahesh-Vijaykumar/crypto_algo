@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}RSA Encryption{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🔐 RSA (Rivest-Shamir-Adleman)</h2>
+    <p>Asymmetric encryption algorithm using public and private key pairs.</p>
+</div>
+
+<div class="card">
+    <h3>Generate Key Pair</h3>
+    <div class="input-group">
+        <label>Key Size (bits)</label>
+        <select id="keySizeInput">
+            <option value="1024">1024 bits (Fast, less secure)</option>
+            <option value="2048" selected>2048 bits (Recommended)</option>
+            <option value="4096">4096 bits (Most secure, slower)</option>
+        </select>
+    </div>
+    
+    <button class="btn" onclick="generateKeys()">Generate Keys</button>
+    
+    <div id="keysOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Encrypt</h3>
+    <div class="input-group">
+        <label>Plaintext</label>
+        <textarea id="plaintextInput" placeholder="Enter text to encrypt" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Public Key (PEM format)</label>
+        <textarea id="publicKeyInput" placeholder="Paste public key here" rows="6"></textarea>
+    </div>
+    
+    <button class="btn" onclick="rsaEncrypt()">Encrypt</button>
+    
+    <div id="encryptOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Decrypt</h3>
+    <div class="input-group">
+        <label>Ciphertext (Base64)</label>
+        <textarea id="ciphertextInput" placeholder="Enter encrypted text" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Private Key (PEM format)</label>
+        <textarea id="privateKeyInput" placeholder="Paste private key here" rows="6"></textarea>
+    </div>
+    
+    <button class="btn" onclick="rsaDecrypt()">Decrypt</button>
+    
+    <div id="decryptOutput"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function generateKeys() {
+    const keySize = document.getElementById('keySizeInput').value;
+    
+    showAlert('Generating keys... This may take a moment.', 'success');
+    
+    const result = await makeRequest('/api/rsa/generate-keys', 'POST', {
+        key_size: parseInt(keySize)
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Public Key:</strong><br>
+            <textarea readonly style="width: 100%; min-height: 100px; font-family: monospace; font-size: 0.9rem;">${result.public_key}</textarea>
+            <button class="btn" onclick="copyToClipboard('${result.public_key.replace(/'/g, "\\'").replace(/\n/g, '\\n')}')">Copy Public Key</button>
+            <br><br>
+            <strong>Private Key:</strong><br>
+            <textarea readonly style="width: 100%; min-height: 150px; font-family: monospace; font-size: 0.9rem;">${result.private_key}</textarea>
+            <button class="btn" onclick="copyToClipboard('${result.private_key.replace(/'/g, "\\'").replace(/\n/g, '\\n')}')">Copy Private Key</button>
+            <br><br>
+            <div class="alert alert-error">
+                <strong>⚠️ Warning:</strong> Keep your private key secure! Never share it.
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('keysOutput').innerHTML = output;
+    
+    // Auto-fill the keys in the encrypt/decrypt forms
+    document.getElementById('publicKeyInput').value = result.public_key;
+    document.getElementById('privateKeyInput').value = result.private_key;
+}
+
+async function rsaEncrypt() {
+    const text = document.getElementById('plaintextInput').value;
+    const publicKey = document.getElementById('publicKeyInput').value;
+    
+    if (!text) {
+        showAlert('Please enter text to encrypt', 'error');
+        return;
+    }
+    if (!publicKey) {
+        showAlert('Please enter a public key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/rsa/encrypt', 'POST', {
+        text: text,
+        public_key: publicKey
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    if (result.ciphertext && result.ciphertext.startsWith('Encryption failed')) {
+        showAlert(result.ciphertext, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Ciphertext (Base64):</strong><br>
+            ${result.ciphertext}
+            <br><br>
+            <button class="btn" onclick="copyToClipboard('${result.ciphertext.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+    `;
+    
+    document.getElementById('encryptOutput').innerHTML = output;
+}
+
+async function rsaDecrypt() {
+    const text = document.getElementById('ciphertextInput').value;
+    const privateKey = document.getElementById('privateKeyInput').value;
+    
+    if (!text) {
+        showAlert('Please enter ciphertext to decrypt', 'error');
+        return;
+    }
+    if (!privateKey) {
+        showAlert('Please enter a private key', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/rsa/decrypt', 'POST', {
+        text: text,
+        private_key: privateKey
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    if (result.plaintext && result.plaintext.startsWith('Decryption failed')) {
+        showAlert(result.plaintext, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Plaintext:</strong><br>
+            ${result.plaintext}
+            <br><br>
+            <button class="btn" onclick="copyToClipboard('${result.plaintext.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+    `;
+    
+    document.getElementById('decryptOutput').innerHTML = output;
+}
+</script>
+{% endblock %}
+

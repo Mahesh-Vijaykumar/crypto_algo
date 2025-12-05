@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Caesar Cipher{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🔤 Caesar Cipher</h2>
+    <p>Simple substitution cipher with fixed shift value. Shift each letter by a fixed number of positions.</p>
+</div>
+
+<div class="card">
+    <h3>Encrypt</h3>
+    <div class="input-group">
+        <label>Plaintext</label>
+        <textarea id="plaintextInput" placeholder="Enter text to encrypt" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Shift Value (0-25)</label>
+        <input type="number" id="shiftInput" value="3" min="0" max="25">
+    </div>
+    
+    <button class="btn" onclick="caesarEncrypt()">Encrypt</button>
+    
+    <div id="encryptOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Decrypt</h3>
+    <div class="input-group">
+        <label>Ciphertext</label>
+        <textarea id="ciphertextInput" placeholder="Enter text to decrypt" rows="4"></textarea>
+    </div>
+    
+    <div class="input-group">
+        <label>Shift Value (0-25)</label>
+        <input type="number" id="shiftInputDecrypt" value="3" min="0" max="25">
+    </div>
+    
+    <button class="btn" onclick="caesarDecrypt()">Decrypt</button>
+    
+    <div id="decryptOutput"></div>
+</div>
+
+<div class="card">
+    <h3>Brute Force Attack</h3>
+    <p>Try all possible shifts to find the plaintext</p>
+    <div class="input-group">
+        <label>Ciphertext</label>
+        <textarea id="bruteforceInput" placeholder="Enter ciphertext" rows="4"></textarea>
+    </div>
+    
+    <button class="btn" onclick="caesarBruteforce()">Try All Shifts</button>
+    
+    <div id="bruteforceOutput"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function caesarEncrypt() {
+    const text = document.getElementById('plaintextInput').value;
+    const shift = document.getElementById('shiftInput').value;
+    
+    if (!text) {
+        showAlert('Please enter text to encrypt', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/caesar/encrypt', 'POST', {
+        text: text,
+        shift: shift
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Ciphertext:</strong><br>
+            ${result.ciphertext}
+            <br><br>
+            <button class="btn" onclick="copyToClipboard('${result.ciphertext.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+    `;
+    
+    document.getElementById('encryptOutput').innerHTML = output;
+}
+
+async function caesarDecrypt() {
+    const text = document.getElementById('ciphertextInput').value;
+    const shift = document.getElementById('shiftInputDecrypt').value;
+    
+    if (!text) {
+        showAlert('Please enter text to decrypt', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/caesar/decrypt', 'POST', {
+        text: text,
+        shift: shift
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    const output = `
+        <div class="output">
+            <strong>Plaintext:</strong><br>
+            ${result.plaintext}
+            <br><br>
+            <button class="btn" onclick="copyToClipboard('${result.plaintext.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+    `;
+    
+    document.getElementById('decryptOutput').innerHTML = output;
+}
+
+async function caesarBruteforce() {
+    const text = document.getElementById('bruteforceInput').value;
+    
+    if (!text) {
+        showAlert('Please enter ciphertext', 'error');
+        return;
+    }
+    
+    const result = await makeRequest('/api/caesar/bruteforce', 'POST', {
+        text: text
+    });
+    
+    if (result.error) {
+        showAlert(result.error, 'error');
+        return;
+    }
+    
+    let output = '<div class="output"><strong>All Possible Shifts:</strong><br><br>';
+    result.results.forEach(item => {
+        output += `<strong>Shift ${item.shift}:</strong> ${item.text}<br>`;
+    });
+    output += '</div>';
+    
+    document.getElementById('bruteforceOutput').innerHTML = output;
+}
+</script>
+{% endblock %}
+

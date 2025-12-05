@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Cryptographic Algorithms - Home{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-card {
+        background: var(--gradient);
+        padding: 3rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .hero-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: rotate 20s linear infinite;
+    }
+    
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    
+    .hero-card h2 {
+        color: white;
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .hero-card p {
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 1.1rem;
+        line-height: 1.8;
+        position: relative;
+        z-index: 1;
+    }
+    
+    .algorithm-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+    }
+    
+    .algorithm-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .algorithm-card:hover {
+        transform: translateY(-8px) scale(1.02);
+    }
+    
+    .algorithm-card h3 {
+        color: var(--text-primary);
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+    }
+    
+    .algorithm-card p {
+        color: var(--text-secondary);
+        margin: 1rem 0;
+        line-height: 1.6;
+    }
+    
+    .badge {
+        display: inline-block;
+        padding: 0.4rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-right: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .badge-type {
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        color: white;
+    }
+    
+    .badge-security {
+        background: linear-gradient(135deg, #ec4899 0%, #f43f5e 100%);
+        color: white;
+    }
+    
+    .explore-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        color: var(--accent-primary);
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    
+    .explore-link:hover {
+        color: var(--accent-hover);
+        gap: 1rem;
+    }
+    
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-card">
+    <h2>🔐 Cryptographic Algorithms Web Application</h2>
+    <p>
+        Welcome to the comprehensive cryptography learning platform. Explore, implement, and understand 
+        modern cryptographic algorithms through interactive demonstrations.
+    </p>
+</div>
+
+<div class="algorithm-grid">
+    {% for algorithm, info in algorithms.items() %}
+    <div class="card algorithm-card" onclick="window.location.href='/{{ algorithm }}'">
+        <h3>{{ info.name }}</h3>
+        <p>{{ info.description }}</p>
+        <div>
+            <span class="badge badge-type">{{ info.type }}</span>
+            <span class="badge badge-security">{{ info.security }}</span>
+        </div>
+        <a href="/{{ algorithm }}" class="explore-link">
+            Explore <span>→</span>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
